@@ -1,0 +1,57 @@
+{
+  "skill_id": "git_workflow",
+  "version": "1.0.0",
+  "updated_at": "2026-10-17T09:22:05+00:00",
+  "entries": [
+    {
+      "id": "ev_6f2a89c1",
+      "source": "execution_failure",
+      "timestamp": "2026-10-15T10:14:23+00:00",
+      "context": "checkout_branch() failed on a detached HEAD and left an orphan commit.",
+      "change": {
+        "section": "Troubleshooting",
+        "action": "append",
+        "content": "Pre-check for git detached HEAD state before calling checkout_branch(); emit a clear error message and abort instead of silently creating an orphan commit.",
+        "target": "body"
+      },
+      "applied": false,
+      "score": 0.94,
+      "usage_stats": {
+        "times_presented": 4,
+        "times_used": 3,
+        "times_positive": 3,
+        "times_negative": 0
+      },
+      "summary": "Guard against detached HEAD"
+    },
+    {
+      "id": "ev_7a13d8e5",
+      "source": "execution_failure",
+      "timestamp": "2026-10-16T18:05:11+00:00",
+      "context": "git push over SSH timed out intermittently.",
+      "change": {
+        "section": "Instructions",
+        "action": "append",
+        "content": "Add retry on SSH timeout with exponential back-off (3 attempts, 2s/4s/8s) before surfacing the error to the user.",
+        "target": "body"
+      },
+      "applied": false,
+      "score": 0.88
+    },
+    {
+      "id": "ev_9c47f230",
+      "source": "user_intent",
+      "timestamp": "2026-10-17T09:22:05+00:00",
+      "context": "Stale remote-tracking refs caused false merge-conflict reports.",
+      "change": {
+        "section": "Instructions",
+        "action": "append",
+        "content": "Always run `git fetch --prune` before branch comparison to avoid stale remote-tracking references that cause false merge-conflict reports.",
+        "target": "body"
+      },
+      "applied": true,
+      "score": 0.76,
+      "skill_version": "1.0.0"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+# WorkSwarm persistent memory tutorial — Python dependencies
+# Install: pip install -r requirements.txt
+# Requires Python 3.11, 3.12, or 3.13 (not 3.14).
+
+# WorkSwarm agent platform (pip name: workswarm; import name: jiuwenswarm)
+# https://pypi.org/project/workswarm/
+workswarm==0.2.8
+
+# YAML config parser — used to read ~/.jiuwenswarm/config/config.yaml
+PyYAML==6.0.3
+
+# Test runner
+pytest==9.2.0

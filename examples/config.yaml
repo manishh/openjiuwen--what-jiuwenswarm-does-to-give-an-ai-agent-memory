@@ -1,0 +1,131 @@
+# WorkSwarm memory configuration — annotated reference snippet.
+# Copy the blocks you need into ~/.jiuwenswarm/config/config.yaml and
+# restart the server with `jiuwenswarm-stop && jiuwenswarm-start`.
+#
+# Verified against workswarm 0.2.8. In the Web UI, memory is controlled
+# from this file.
+#
+# Reference: https://github.com/openJiuwen-ai/jiuwenswarm/blob/develop/docs/en/Memory.md
+# Reference: https://github.com/openJiuwen-ai/jiuwenswarm/blob/develop/docs/en/Configuration.md
+
+# ---------------------------------------------------------------------------
+# Tier 1: in-session memory — master switches live under modes.<mode>.memory
+# ---------------------------------------------------------------------------
+# If a key is absent the code falls back to: agent mode OFF, code mode ON
+# (the packaged config.yaml already sets both to true). Agent-mode memory is passive: the
+# agent writes only when you ask it to remember something. It chooses the
+# file name itself — anything other than USER.md / MEMORY.md / YYYY-MM-DD.md
+# lands flat as workspace/memory/<name>.md (e.g. instrument.md), and is
+# indexed in workspace/memory/memory.db (SQLite: FTS5 BM25 + embeddings).
+# USER.md lives one level up, at workspace/USER.md.
+modes:
+  agent:
+    memory:
+      enabled: true            # master switch (fallback when absent: false)
+
+  code:
+    memory:
+      enabled: true            # master switch (fallback when absent: true)
+      # Extraction sub-agent that writes coding memory at the end of each
+      # code-mode turn -> workspace/coding_memory/<project>-<hash>/
+      auto_coding_memory: true # default: false
+
+  # Tier 3: Cluster-mode team memory. Off by default.
+  team:
+    jiuwen_team:
+      memory:
+        enabled: true          # default: false
+        auto_extract: true     # Leader extractor runs each round (persistent teams only)
+        # Optional. Default: ~/.jiuwenswarm/.agent_teams/<team>/team-workspace/team-memory/
+        # TEAM_MEMORY.md (capped at 200 lines) is written inside this directory.
+        # team_memory_dir: ~/.jiuwenswarm/.agent_teams/jiuwen_team/team-workspace/team-memory/
+
+memory:
+  # engine — which memory backends WorkSwarm mounts.
+  #   builtin   Built-in index only (default).
+  #   external  External provider only (memory.external.provider).
+  #   both      Built-in and external together.
+  #   none      All memory disabled.
+  # The packaged config uses `engine: ${MEMORY_ENGINE:-builtin}`, so MEMORY_ENGINE
+  # overrides it there; a literal value like the one below is not overridden.
+  engine: builtin
+
+  # Tier 2: Dreaming — sleep-time consolidation daemon.
+  # An in-process orchestrator fires every interval_seconds while the agent
+  # is idle (initial delay 120 s after startup; skipped when busy). Agent
+  # and code mode are configured SEPARATELY — each has its own switch.
+  #
+  # A sweep only considers sessions with >= 4 rounds (<= 30 days old), and
+  # waits for >= 3 new sessions (or sessions older than 7 days). Cost caps:
+  # 10 sessions per sweep, context compressed below 30,000 tokens, at most
+  # 5 entries per session. A single short chat will not trigger it.
+  #
+  # Output:
+  #   agent -> workspace/memory/DREAMING.md              (max 50 entries)
+  #   code  -> workspace/coding_memory/consolidated_<hash>.md
+  # State: workspace/memory/.dreams/
+  dreaming:
+    agent:
+      enabled: true
+      # 14400 s = 4 hours; lower to 3600 for faster feedback while developing.
+      interval_seconds: 14400
+    code:
+      enabled: true
+      interval_seconds: 14400
+  # Environment overrides (take precedence over YAML values):
+  #   DREAMING_AGENT_ENABLED=true
+  #   DREAMING_CODE_ENABLED=true
+  #   DREAMING_INTERVAL=<seconds>
+
+  # External memory provider (optional — leave out when engine: builtin)
+  # -----------------------------------------------------------------------
+  # external:
+  #   provider: mem0        # openjiuwen | mem0 | openviking | jiuwenmemory | <plugin-name>
+  #   user_id: __default__
+  #   scope_id: __default__
+  #   mem0:
+  #     api_key: ""         # or set MEM0_API_KEY env var
+  #     user_id: ""
+  #     agent_id: ""
+  #     rerank: true
+  #
+  # Env overrides: MEMORY_ENGINE, MEMORY_EXTERNAL_PROVIDER, MEM0_API_KEY
+  # Embeddings for vector search: EMBED_API_KEY, EMBED_API_BASE, EMBED_MODEL
+
+# ---------------------------------------------------------------------------
+# Tier 3: Skill Self-Evolution
+# ---------------------------------------------------------------------------
+# Scored patches are recorded per skill in
+#   workspace/skills/<skill_name>/evolutions.json
+# (an object with an "entries" array — see examples/sample_evolutions.json).
+#
+# How a skill evolves in the Web UI (Agent mode; verified in testing):
+#   1. After about 5 ordinary turns the rail adds a hidden self-check; if the
+#      agent sees a reusable lesson it ends its reply by offering to update
+#      the skill. (Passive failure/feedback scanning is off: signal_trigger=False.)
+#   2. Answer yes AND tell the agent to use tool_search to load the evolution
+#      tools (prepare_skill_evolution, evolve_review_task,
+#      evolve_skill_experiences), or it may fall back to write_memory, which
+#      only writes an unrelated memory note.
+#   3. Approve the "Skill Evolution Approval" card (auto_save: false).
+#   4. Result: evolutions.json (entry applied=false), a generated
+#      evolution/<section>.md, and an index block appended to SKILL.md.
+#   5. Merge into SKILL.md with Skills page > "Rebuild Skill".
+#
+# Cluster mode additionally has the Leader's extractor write team notes to
+# TEAM_MEMORY.md (tags: [decision] [lesson] [member] [context]); see
+# modes.team above for where it is stored.
+react:
+  evolution:
+    # skill_evolution — master switch for skill evolution (default: false).
+    # When false, the evolution rails and /evolve* commands are unavailable
+    # ("演进功能未启用").
+    skill_evolution: true
+
+    # auto_save — false (default, recommended): each evolution needs a user
+    # approval click. true: approvals pass automatically without review.
+    # YAML-only advanced setting.
+    auto_save: false
+
+    # Minimum confidence for Reviewer Feedback-driven patches.
+    review_feedback_min_confidence: 0.7
